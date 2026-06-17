@@ -1,0 +1,47 @@
+services:
+  qwen3-asr:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BASE_IMAGE: qwenllm/qwen3-asr:latest
+    image: qwen3-asr-openai:latest
+    container_name: qwen3-asr
+    restart: unless-stopped
+    ports:
+      - "${HOST_BIND:-0.0.0.0}:${HOST_PORT:-8000}:${CONTAINER_PORT:-8000}"
+    shm_size: "4gb"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      ASR_MODEL: ${ASR_MODEL:-Qwen/Qwen3-ASR-1.7B}
+      REALTIME_TRANSLATE_MODEL: ${REALTIME_TRANSLATE_MODEL:-gpt-realtime-translate}
+      GPU_MEMORY_UTILIZATION: ${GPU_MEMORY_UTILIZATION:-0.8}
+      MAX_NEW_TOKENS: ${MAX_NEW_TOKENS:-4096}
+      CHUNK_SIZE_SEC: ${CHUNK_SIZE_SEC:-1.0}
+      UNFIXED_CHUNK_NUM: ${UNFIXED_CHUNK_NUM:-4}
+      UNFIXED_TOKEN_NUM: ${UNFIXED_TOKEN_NUM:-5}
+      HF_HOME: /data/huggingface
+      HF_TOKEN: ${HF_TOKEN:-}
+      HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
+      HOST: ${LISTEN_HOST:-0.0.0.0}
+      PORT: ${CONTAINER_PORT:-8000}
+      API_KEY: ${API_KEY:-}
+      OPENAI_API_KEY: ${API_KEY:-}
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python3 -c \"import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.getenv('PORT', '8000') + '/health')\"",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s

@@ -1,0 +1,5 @@
+.env
+data/huggingface/
+data/Qwen3-ASR-1.7B/
+__pycache__/
+*.pyc
